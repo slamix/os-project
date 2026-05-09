@@ -8,27 +8,32 @@ import { Panel } from '../../shared/ui/Panel';
 export function RegistryPage() {
   const { t } = useI18n();
   const [root, setRoot] = useState('HKCU');
-  const [path, setPath] = useState('Software\\WindowsRemoteSystemExplorer');
+  const [path, setPath] = useState('Software');
   const [data, setData] = useState<RegistryKeyInfo | null>(null);
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = async (nextRoot = root, nextPath = path) => {
     setError('');
     try {
-      setData(await api.getRegistryKey(root, path));
+      setData(await api.getRegistryKey(nextRoot, nextPath));
     } catch (err) {
+      setData(null);
       setError(err instanceof Error ? err.message : t('registry.loadError'));
     }
   };
 
   useEffect(() => {
-    void load();
-  }, []);
+    const timeout = window.setTimeout(() => {
+      void load(root, path);
+    }, 300);
+
+    return () => window.clearTimeout(timeout);
+  }, [root, path]);
 
   return (
     <Panel
       title={t('registry.title')}
-      actions={<button className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700" onClick={load}>{t('common.refresh')}</button>}
+      actions={<button className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700" onClick={() => load(root, path)}>{t('common.refresh')}</button>}
     >
       <div className="mb-4 grid gap-3 sm:grid-cols-[140px_minmax(0,1fr)]">
         <select className="rounded-md border border-slate-300 px-3 py-2" value={root} onChange={(event) => setRoot(event.target.value)}>
