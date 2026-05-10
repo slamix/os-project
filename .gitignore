@@ -17,3 +17,8 @@ dist/
 # Env
 .env
 .env.local
+
+# Local project notes
+commit.md
+commits.md
+WINDOWS_RUN_GUIDE.md
