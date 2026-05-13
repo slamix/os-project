@@ -14,6 +14,7 @@ type Provider struct {
 func NewProvider() *Provider {
 	return &Provider{settings: entity.AppSettings{
 		Theme:                   "system",
+		Language:                "ru",
 		DefaultFilePath:         `C:\`,
 		RefreshIntervalSeconds:  5,
 		LastOpenedPage:          "/files",
@@ -34,6 +35,14 @@ func (p *Provider) CreateDirectory(context.Context, string) error {
 
 func (p *Provider) DeletePath(context.Context, string) error {
 	return nil
+}
+
+func (p *Provider) ReadFileContent(_ context.Context, path string) (entity.FileContent, error) {
+	return entity.FileContent{
+		Path:    path,
+		Content: "Mock file preview\nThis content is returned by the mock provider.",
+		Size:    61,
+	}, nil
 }
 
 func (p *Provider) GetDisks(context.Context) ([]entity.DiskInfo, error) {
@@ -96,11 +105,22 @@ func (p *Provider) ListWindows(context.Context) ([]entity.WindowInfo, error) {
 	}, nil
 }
 
+func (p *Provider) ListLaunchableApps(context.Context) ([]entity.LaunchableApp, error) {
+	return []entity.LaunchableApp{
+		{ID: "notepad", Name: "Notepad", Command: "notepad.exe", MatchNames: []string{"notepad"}},
+		{ID: "calculator", Name: "Calculator", Command: "calc.exe", MatchNames: []string{"calculator"}},
+	}, nil
+}
+
 func (p *Provider) ShowWindow(context.Context, uintptr) error {
 	return nil
 }
 
 func (p *Provider) HideWindow(context.Context, uintptr) error {
+	return nil
+}
+
+func (p *Provider) CloseWindow(context.Context, uintptr) error {
 	return nil
 }
 

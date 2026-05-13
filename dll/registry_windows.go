@@ -23,6 +23,9 @@ func getAppSettingsJSON() string {
 	if value, _, err := key.GetStringValue("Theme"); err == nil {
 		settings.Theme = value
 	}
+	if value, _, err := key.GetStringValue("Language"); err == nil {
+		settings.Language = value
+	}
 	if value, _, err := key.GetStringValue("DefaultFilePath"); err == nil {
 		settings.DefaultFilePath = value
 	}
@@ -51,6 +54,9 @@ func saveAppSettingsJSON(input string) string {
 	defer key.Close()
 
 	if err := key.SetStringValue("Theme", settings.Theme); err != nil {
+		return encodeError(err)
+	}
+	if err := key.SetStringValue("Language", settings.Language); err != nil {
 		return encodeError(err)
 	}
 	if err := key.SetStringValue("DefaultFilePath", settings.DefaultFilePath); err != nil {

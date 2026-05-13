@@ -40,6 +40,10 @@ func (p *Provider) DeletePath(_ context.Context, path string) error {
 	return err
 }
 
+func (p *Provider) ReadFileContent(_ context.Context, path string) (entity.FileContent, error) {
+	return callWithInput[entity.FileContent](p, "ReadFileContent", map[string]string{"path": path})
+}
+
 func (p *Provider) GetDisks(context.Context) ([]entity.DiskInfo, error) {
 	return callNoInput[[]entity.DiskInfo](p, "GetDisks")
 }
@@ -77,6 +81,10 @@ func (p *Provider) ListWindows(context.Context) ([]entity.WindowInfo, error) {
 	return callNoInput[[]entity.WindowInfo](p, "ListWindows")
 }
 
+func (p *Provider) ListLaunchableApps(context.Context) ([]entity.LaunchableApp, error) {
+	return callNoInput[[]entity.LaunchableApp](p, "ListLaunchableApps")
+}
+
 func (p *Provider) ShowWindow(_ context.Context, hwnd uintptr) error {
 	_, err := callWithInput[map[string]any](p, "ShowNativeWindow", map[string]uintptr{"hwnd": hwnd})
 	return err
@@ -84,6 +92,11 @@ func (p *Provider) ShowWindow(_ context.Context, hwnd uintptr) error {
 
 func (p *Provider) HideWindow(_ context.Context, hwnd uintptr) error {
 	_, err := callWithInput[map[string]any](p, "HideNativeWindow", map[string]uintptr{"hwnd": hwnd})
+	return err
+}
+
+func (p *Provider) CloseWindow(_ context.Context, hwnd uintptr) error {
+	_, err := callWithInput[map[string]any](p, "CloseNativeWindow", map[string]uintptr{"hwnd": hwnd})
 	return err
 }
 

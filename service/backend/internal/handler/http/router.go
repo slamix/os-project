@@ -23,6 +23,18 @@ func NewRouter(cfg config.Config, system *appservice.SystemService) *gin.Engine 
 		files, err := system.ListFiles(c.Request.Context(), c.DefaultQuery("path", `C:\`))
 		write(c, files, err)
 	})
+	api.GET("/files/content", func(c *gin.Context) {
+		content, err := system.ReadFileContent(c.Request.Context(), c.Query("path"))
+		write(c, content, err)
+	})
+	api.GET("/files/raw", func(c *gin.Context) {
+		path := c.Query("path")
+		if path == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "path is required"})
+			return
+		}
+		c.File(path)
+	})
 	api.POST("/files/directories", func(c *gin.Context) {
 		var input pathRequest
 		if !bind(c, &input) {
@@ -91,6 +103,10 @@ func NewRouter(cfg config.Config, system *appservice.SystemService) *gin.Engine 
 		windows, err := system.ListWindows(c.Request.Context())
 		write(c, windows, err)
 	})
+	api.GET("/apps/launchable", func(c *gin.Context) {
+		apps, err := system.ListLaunchableApps(c.Request.Context())
+		write(c, apps, err)
+	})
 	api.POST("/windows/:hwnd/show", func(c *gin.Context) {
 		hwnd, ok := parseHWND(c)
 		if !ok {
@@ -105,9 +121,40 @@ func NewRouter(cfg config.Config, system *appservice.SystemService) *gin.Engine 
 		}
 		write(c, gin.H{"hwnd": hwnd, "visible": false}, system.HideWindow(c.Request.Context(), hwnd))
 	})
+	api.POST("/windows/:hwnd/close", func(c *gin.Context) {
+		hwnd, ok := parseHWND(c)
+		if !ok {
+			return
+		}
+		write(c, gin.H{"hwnd": hwnd, "closed": true}, system.CloseWindow(c.Request.Context(), hwnd))
+	})
 	api.GET("/network/adapters", func(c *gin.Context) {
 		adapters, err := system.ListNetworkAdapters(c.Request.Context())
 		write(c, adapters, err)
+	})
+	api.POST("/network/ping", func(c *gin.Context) {
+		var input networkHostRequest
+		if !bind(c, &input) {
+			return
+		}
+		result, err := system.PingHost(c.Request.Context(), input.Host)
+		write(c, result, err)
+	})
+	api.POST("/network/dns", func(c *gin.Context) {
+		var input networkHostRequest
+		if !bind(c, &input) {
+			return
+		}
+		result, err := system.LookupDNS(c.Request.Context(), input.Host)
+		write(c, result, err)
+	})
+	api.POST("/network/tcp", func(c *gin.Context) {
+		var input networkTCPRequest
+		if !bind(c, &input) {
+			return
+		}
+		result, err := system.CheckTCP(c.Request.Context(), input.Host, input.Port)
+		write(c, result, err)
 	})
 	api.POST("/shell/execute", func(c *gin.Context) {
 		var input shellExecuteRequest
@@ -140,6 +187,15 @@ type processStartRequest struct {
 
 type shellExecuteRequest struct {
 	Target string `json:"target"`
+}
+
+type networkHostRequest struct {
+	Host string `json:"host"`
+}
+
+type networkTCPRequest struct {
+	Host string `json:"host"`
+	Port uint16 `json:"port"`
 }
 
 func bind(c *gin.Context, input any) bool {

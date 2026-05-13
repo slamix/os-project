@@ -9,6 +9,13 @@ type FileEntry struct {
 	Extension string `json:"extension"`
 }
 
+type FileContent struct {
+	Path      string `json:"path"`
+	Content   string `json:"content"`
+	Size      int64  `json:"size"`
+	Truncated bool   `json:"truncated"`
+}
+
 type DiskInfo struct {
 	Name       string `json:"name"`
 	Type       string `json:"type"`
@@ -44,6 +51,7 @@ type RegistryKeyInfo struct {
 
 type AppSettings struct {
 	Theme                   string `json:"theme"`
+	Language                string `json:"language"`
 	DefaultFilePath         string `json:"defaultFilePath"`
 	RefreshIntervalSeconds  int    `json:"refreshIntervalSeconds"`
 	LastOpenedPage          string `json:"lastOpenedPage"`
@@ -58,11 +66,38 @@ type WindowInfo struct {
 	Minimized bool    `json:"minimized"`
 }
 
+type LaunchableApp struct {
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Command    string   `json:"command"`
+	MatchNames []string `json:"matchNames"`
+}
+
 type NetworkAdapterInfo struct {
 	Name         string   `json:"name"`
 	HardwareAddr string   `json:"hardwareAddr"`
 	Addresses    []string `json:"addresses"`
 	Flags        string   `json:"flags"`
+}
+
+type PingResult struct {
+	Host     string `json:"host"`
+	Success  bool   `json:"success"`
+	Output   string `json:"output"`
+	Duration string `json:"duration"`
+}
+
+type DNSLookupResult struct {
+	Host      string   `json:"host"`
+	Addresses []string `json:"addresses"`
+}
+
+type TCPCheckResult struct {
+	Host     string `json:"host"`
+	Port     uint16 `json:"port"`
+	Open     bool   `json:"open"`
+	Duration string `json:"duration"`
+	Error    string `json:"error,omitempty"`
 }
 
 type HookEvent struct {

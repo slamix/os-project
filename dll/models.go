@@ -27,12 +27,19 @@ type FileActionRequest struct {
 	Path string `json:"path"`
 }
 
+type FileContent struct {
+	Path      string `json:"path"`
+	Content   string `json:"content"`
+	Size      int64  `json:"size"`
+	Truncated bool   `json:"truncated"`
+}
+
 type DiskInfo struct {
-	Name        string `json:"name"`
-	Type        string `json:"type"`
-	TotalBytes  uint64 `json:"totalBytes"`
-	FreeBytes   uint64 `json:"freeBytes"`
-	UsedBytes   uint64 `json:"usedBytes"`
+	Name       string `json:"name"`
+	Type       string `json:"type"`
+	TotalBytes uint64 `json:"totalBytes"`
+	FreeBytes  uint64 `json:"freeBytes"`
+	UsedBytes  uint64 `json:"usedBytes"`
 }
 
 type ProcessInfo struct {
@@ -72,6 +79,7 @@ type RegistryKeyInfo struct {
 
 type AppSettings struct {
 	Theme                   string `json:"theme"`
+	Language                string `json:"language"`
 	DefaultFilePath         string `json:"defaultFilePath"`
 	RefreshIntervalSeconds  int    `json:"refreshIntervalSeconds"`
 	LastOpenedPage          string `json:"lastOpenedPage"`
@@ -88,6 +96,13 @@ type WindowInfo struct {
 
 type WindowActionRequest struct {
 	HWND uintptr `json:"hwnd"`
+}
+
+type LaunchableApp struct {
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Command    string   `json:"command"`
+	MatchNames []string `json:"matchNames"`
 }
 
 type NetworkAdapterInfo struct {
@@ -111,6 +126,7 @@ type HookEvent struct {
 func defaultSettings() AppSettings {
 	return AppSettings{
 		Theme:                   "system",
+		Language:                "ru",
 		DefaultFilePath:         `C:\`,
 		RefreshIntervalSeconds:  5,
 		LastOpenedPage:          "/files",

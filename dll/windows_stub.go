@@ -26,3 +26,11 @@ func hideNativeWindowJSON(input string) string {
 	}
 	return encodeOK(map[string]any{"hwnd": req.HWND, "visible": false})
 }
+
+func closeNativeWindowJSON(input string) string {
+	var req WindowActionRequest
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
+		return encodeError(err)
+	}
+	return encodeOK(map[string]any{"hwnd": req.HWND, "closed": true})
+}

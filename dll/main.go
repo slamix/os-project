@@ -20,6 +20,11 @@ func DeletePath(input *C.char) *C.char {
 	return cString(deletePathJSON(C.GoString(input)))
 }
 
+//export ReadFileContent
+func ReadFileContent(input *C.char) *C.char {
+	return cString(readFileContentJSON(C.GoString(input)))
+}
+
 //export GetDisks
 func GetDisks() *C.char {
 	return cString(getDisksJSON())
@@ -65,6 +70,11 @@ func ListWindows() *C.char {
 	return cString(listWindowsJSON())
 }
 
+//export ListLaunchableApps
+func ListLaunchableApps() *C.char {
+	return cString(listLaunchableAppsJSON())
+}
+
 //export ShowNativeWindow
 func ShowNativeWindow(input *C.char) *C.char {
 	return cString(showNativeWindowJSON(C.GoString(input)))
@@ -73,6 +83,11 @@ func ShowNativeWindow(input *C.char) *C.char {
 //export HideNativeWindow
 func HideNativeWindow(input *C.char) *C.char {
 	return cString(hideNativeWindowJSON(C.GoString(input)))
+}
+
+//export CloseNativeWindow
+func CloseNativeWindow(input *C.char) *C.char {
+	return cString(closeNativeWindowJSON(C.GoString(input)))
 }
 
 //export ListNetworkAdapters

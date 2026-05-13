@@ -29,6 +29,10 @@ func (p *Provider) DeletePath(context.Context, string) error {
 	return unavailable()
 }
 
+func (p *Provider) ReadFileContent(context.Context, string) (entity.FileContent, error) {
+	return entity.FileContent{}, unavailable()
+}
+
 func (p *Provider) GetDisks(context.Context) ([]entity.DiskInfo, error) {
 	return nil, unavailable()
 }
@@ -65,11 +69,19 @@ func (p *Provider) ListWindows(context.Context) ([]entity.WindowInfo, error) {
 	return nil, unavailable()
 }
 
+func (p *Provider) ListLaunchableApps(context.Context) ([]entity.LaunchableApp, error) {
+	return nil, unavailable()
+}
+
 func (p *Provider) ShowWindow(context.Context, uintptr) error {
 	return unavailable()
 }
 
 func (p *Provider) HideWindow(context.Context, uintptr) error {
+	return unavailable()
+}
+
+func (p *Provider) CloseWindow(context.Context, uintptr) error {
 	return unavailable()
 }
 
