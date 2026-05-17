@@ -23,6 +23,11 @@ export function DisksPage() {
 
   useEffect(() => {
     void load();
+    const interval = window.setInterval(() => {
+      void load();
+    }, 2000);
+
+    return () => window.clearInterval(interval);
   }, []);
 
   return (

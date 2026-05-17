@@ -1,11 +1,11 @@
 import type { AppSettings } from '../../entities/settings/model';
 import type { DiskInfo } from '../../entities/disk/model';
-import type { FileEntry } from '../../entities/file/model';
+import type { FileContent, FileEntry } from '../../entities/file/model';
 import type { HookEvent } from '../../entities/hook/model';
-import type { NetworkAdapterInfo } from '../../entities/network/model';
+import type { DNSLookupResult, NetworkAdapterInfo, PingResult, TCPCheckResult } from '../../entities/network/model';
 import type { ProcessInfo, ThreadInfo } from '../../entities/process/model';
 import type { RegistryKeyInfo } from '../../entities/registry/model';
-import type { NativeWindow } from '../../entities/window/model';
+import type { LaunchableApp, NativeWindow } from '../../entities/window/model';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
 const API_KEY = import.meta.env.VITE_API_KEY ?? 'dev-api-key';
@@ -28,8 +28,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function requestBlob(path: string): Promise<Blob> {
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: {
+      'X-API-Key': API_KEY
+    }
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: response.statusText }));
+    throw new Error(error.error ?? response.statusText);
+  }
+
+  return response.blob();
+}
+
 export const api = {
   getFiles: (path: string) => request<FileEntry[]>(`/api/files?path=${encodeURIComponent(path)}`),
+  getFileContent: (path: string) => request<FileContent>(`/api/files/content?path=${encodeURIComponent(path)}`),
+  getRawFile: (path: string) => requestBlob(`/api/files/raw?path=${encodeURIComponent(path)}`),
   createDirectory: (path: string) =>
     request('/api/files/directories', {
       method: 'POST',
@@ -58,9 +75,26 @@ export const api = {
   getRegistryKey: (root: string, path: string) =>
     request<RegistryKeyInfo>(`/api/registry?root=${encodeURIComponent(root)}&path=${encodeURIComponent(path)}`),
   getWindows: () => request<NativeWindow[]>('/api/windows'),
+  getLaunchableApps: () => request<LaunchableApp[]>('/api/apps/launchable'),
   showWindow: (hwnd: number) => request(`/api/windows/${hwnd}/show`, { method: 'POST' }),
   hideWindow: (hwnd: number) => request(`/api/windows/${hwnd}/hide`, { method: 'POST' }),
+  closeWindow: (hwnd: number) => request(`/api/windows/${hwnd}/close`, { method: 'POST' }),
   getNetworkAdapters: () => request<NetworkAdapterInfo[]>('/api/network/adapters'),
+  pingHost: (host: string) =>
+    request<PingResult>('/api/network/ping', {
+      method: 'POST',
+      body: JSON.stringify({ host })
+    }),
+  lookupDNS: (host: string) =>
+    request<DNSLookupResult>('/api/network/dns', {
+      method: 'POST',
+      body: JSON.stringify({ host })
+    }),
+  checkTCP: (host: string, port: number) =>
+    request<TCPCheckResult>('/api/network/tcp', {
+      method: 'POST',
+      body: JSON.stringify({ host, port })
+    }),
   shellExecute: (target: string) =>
     request('/api/shell/execute', {
       method: 'POST',

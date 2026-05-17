@@ -5,3 +5,10 @@ export type NativeWindow = {
   visible: boolean;
   minimized: boolean;
 };
+
+export type LaunchableApp = {
+  id: string;
+  name: string;
+  command: string;
+  matchNames: string[];
+};

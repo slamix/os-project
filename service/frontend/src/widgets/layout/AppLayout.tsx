@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import type { AppDispatch } from '../../app/store';
 import { DisksPage } from '../../pages/disks/DisksPage';
 import { FilesPage } from '../../pages/files/FilesPage';
 import { HooksPage } from '../../pages/hooks/HooksPage';
@@ -10,13 +12,58 @@ import { SettingsPage } from '../../pages/settings/SettingsPage';
 import { ShellPage } from '../../pages/shell/ShellPage';
 import { WindowsPage } from '../../pages/windows/WindowsPage';
 import type { RootState } from '../../app/store';
-import { setCurrentPage } from '../../app/store';
+import { setCurrentPage, setSettings } from '../../app/store';
+import { api } from '../../shared/api/client';
 import { useI18n } from '../../shared/i18n/i18n';
 
 export function AppLayout() {
   const page = useSelector((state: RootState) => state.app.currentPage);
-  const dispatch = useDispatch();
+  const settings = useSelector((state: RootState) => state.app.settings);
+  const dispatch = useDispatch<AppDispatch>();
   const { locale, setLocale, t } = useI18n();
+
+  useEffect(() => {
+    api.getSettings().then((nextSettings) => {
+      dispatch(setSettings(nextSettings));
+      setLocale(nextSettings.language);
+      const pathPage = toPage(window.location.pathname);
+      const initialPage = pathPage ?? toPage(nextSettings.lastOpenedPage) ?? 'files';
+      dispatch(setCurrentPage(initialPage));
+      if (!pathPage) {
+        window.history.replaceState({}, '', `/${initialPage}`);
+      }
+    }).catch(() => undefined);
+  }, [dispatch, setLocale]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      dispatch(setCurrentPage(toPage(window.location.pathname) ?? 'files'));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [dispatch]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const dark = settings?.theme === 'dark' || (settings?.theme === 'system' && prefersDark);
+    root.dataset.theme = dark ? 'dark' : 'light';
+  }, [settings?.theme]);
+
+  const navigate = (nextPage: RootState['app']['currentPage']) => {
+    dispatch(setCurrentPage(nextPage));
+    window.history.pushState({}, '', `/${nextPage}`);
+    if (settings) {
+      void api.saveSettings({ ...settings, lastOpenedPage: `/${nextPage}` }).then((saved) => dispatch(setSettings(saved))).catch(() => undefined);
+    }
+  };
+
+  const changeLocale = (nextLocale: 'ru' | 'en') => {
+    setLocale(nextLocale);
+    if (settings) {
+      void api.saveSettings({ ...settings, language: nextLocale }).then((saved) => dispatch(setSettings(saved))).catch(() => undefined);
+    }
+  };
 
   const buttonClass = (active: boolean) =>
     `w-full rounded-md border px-3 py-2 text-left text-sm font-medium transition ${
@@ -34,28 +81,28 @@ export function AppLayout() {
             <span className="text-xs text-slate-400">{t('language.label')}</span>
             <button
               className={`rounded-md border px-2 py-1 text-xs ${locale === 'ru' ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-700 bg-slate-900 text-slate-200'}`}
-              onClick={() => setLocale('ru')}
+              onClick={() => changeLocale('ru')}
             >
               {t('language.ru')}
             </button>
             <button
               className={`rounded-md border px-2 py-1 text-xs ${locale === 'en' ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-700 bg-slate-900 text-slate-200'}`}
-              onClick={() => setLocale('en')}
+              onClick={() => changeLocale('en')}
             >
               {t('language.en')}
             </button>
           </div>
         </div>
         <nav className="mt-4 flex gap-2 overflow-x-auto lg:mt-0 lg:grid lg:gap-2">
-          <button className={buttonClass(page === 'files')} onClick={() => dispatch(setCurrentPage('files'))}>{t('nav.files')}</button>
-          <button className={buttonClass(page === 'disks')} onClick={() => dispatch(setCurrentPage('disks'))}>{t('nav.disks')}</button>
-          <button className={buttonClass(page === 'processes')} onClick={() => dispatch(setCurrentPage('processes'))}>{t('nav.processes')}</button>
-          <button className={buttonClass(page === 'registry')} onClick={() => dispatch(setCurrentPage('registry'))}>{t('nav.registry')}</button>
-          <button className={buttonClass(page === 'windows')} onClick={() => dispatch(setCurrentPage('windows'))}>{t('nav.windows')}</button>
-          <button className={buttonClass(page === 'network')} onClick={() => dispatch(setCurrentPage('network'))}>{t('nav.network')}</button>
-          <button className={buttonClass(page === 'shell')} onClick={() => dispatch(setCurrentPage('shell'))}>{t('nav.shell')}</button>
-          <button className={buttonClass(page === 'hooks')} onClick={() => dispatch(setCurrentPage('hooks'))}>{t('nav.hooks')}</button>
-          <button className={buttonClass(page === 'settings')} onClick={() => dispatch(setCurrentPage('settings'))}>{t('nav.settings')}</button>
+          <button className={buttonClass(page === 'files')} onClick={() => navigate('files')}>{t('nav.files')}</button>
+          <button className={buttonClass(page === 'disks')} onClick={() => navigate('disks')}>{t('nav.disks')}</button>
+          <button className={buttonClass(page === 'processes')} onClick={() => navigate('processes')}>{t('nav.processes')}</button>
+          <button className={buttonClass(page === 'registry')} onClick={() => navigate('registry')}>{t('nav.registry')}</button>
+          <button className={buttonClass(page === 'windows')} onClick={() => navigate('windows')}>{t('nav.windows')}</button>
+          <button className={buttonClass(page === 'network')} onClick={() => navigate('network')}>{t('nav.network')}</button>
+          <button className={buttonClass(page === 'shell')} onClick={() => navigate('shell')}>{t('nav.shell')}</button>
+          <button className={buttonClass(page === 'hooks')} onClick={() => navigate('hooks')}>{t('nav.hooks')}</button>
+          <button className={buttonClass(page === 'settings')} onClick={() => navigate('settings')}>{t('nav.settings')}</button>
         </nav>
       </aside>
       <main className="p-4 sm:p-6 lg:p-8">
@@ -71,4 +118,10 @@ export function AppLayout() {
       </main>
     </div>
   );
+}
+
+function toPage(value: string): RootState['app']['currentPage'] | null {
+  const page = value.replace(/^\//, '');
+  const allowed = ['files', 'disks', 'processes', 'registry', 'windows', 'network', 'shell', 'hooks', 'settings'] as const;
+  return allowed.includes(page as RootState['app']['currentPage']) ? page as RootState['app']['currentPage'] : null;
 }

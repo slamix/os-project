@@ -1,16 +1,22 @@
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 
+import type { RootState } from '../../app/store';
 import { api } from '../../shared/api/client';
 import { useI18n } from '../../shared/i18n/i18n';
 import { Panel } from '../../shared/ui/Panel';
 
 export function ShellPage() {
   const { t } = useI18n();
+  const settings = useSelector((state: RootState) => state.app.settings);
   const [target, setTarget] = useState('notepad.exe');
   const [message, setMessage] = useState('');
 
   const execute = async () => {
     setMessage('');
+    if (settings?.allowShellConfirmations && !window.confirm(t('shell.confirmExecute'))) {
+      return;
+    }
     try {
       await api.shellExecute(target);
       setMessage(t('shell.executed'));
