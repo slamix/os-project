@@ -4,3 +4,107 @@ body {
   margin: 0;
   background: #f5f7fb;
 }
+
+:root[data-theme="dark"] body {
+  background: #111827;
+  color: #dbe4f0;
+}
+
+:root[data-theme="dark"] .bg-slate-100 {
+  background-color: #111827;
+}
+
+:root[data-theme="dark"] .bg-white {
+  background-color: #17202e;
+}
+
+:root[data-theme="dark"] .bg-slate-50 {
+  background-color: #202b3a;
+}
+
+:root[data-theme="dark"] .bg-blue-50 {
+  background-color: #172554;
+}
+
+:root[data-theme="dark"] .bg-emerald-50 {
+  background-color: #063a2b;
+}
+
+:root[data-theme="dark"] .bg-red-50 {
+  background-color: #3f1518;
+}
+
+:root[data-theme="dark"] .bg-amber-50 {
+  background-color: #3d2a08;
+}
+
+:root[data-theme="dark"] .text-slate-950,
+:root[data-theme="dark"] .text-slate-900,
+:root[data-theme="dark"] .text-slate-800,
+:root[data-theme="dark"] .text-slate-700 {
+  color: #e5edf7;
+}
+
+:root[data-theme="dark"] .text-slate-600,
+:root[data-theme="dark"] .text-slate-500 {
+  color: #a9b7ca;
+}
+
+:root[data-theme="dark"] .text-slate-400 {
+  color: #8392a7;
+}
+
+:root[data-theme="dark"] .text-blue-700 {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .text-emerald-700,
+:root[data-theme="dark"] .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+:root[data-theme="dark"] .text-red-700,
+:root[data-theme="dark"] .text-red-800 {
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .text-amber-700 {
+  color: #fcd34d;
+}
+
+:root[data-theme="dark"] .border-slate-100,
+:root[data-theme="dark"] .border-slate-200,
+:root[data-theme="dark"] .border-slate-300 {
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .border-blue-300 {
+  border-color: #3b82f6;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background-color: #111827;
+  border-color: #41516a;
+  color: #e5edf7;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #7f8da3;
+}
+
+:root[data-theme="dark"] .shadow-sm,
+:root[data-theme="dark"] .shadow-lg,
+:root[data-theme="dark"] .shadow-xl {
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.22);
+}
+
+:root[data-theme="dark"] table thead {
+  background-color: #202b3a;
+}
+
+:root[data-theme="dark"] tr:hover {
+  background-color: #1d2838;
+}
