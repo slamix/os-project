@@ -47,6 +47,7 @@ type rect struct {
 	Bottom int32
 }
 
+// listWindowsJSON перечисляет только пользовательские окна, скрывая служебные WinAPI-окна.
 func listWindowsJSON() string {
 	windows := make([]WindowInfo, 0)
 	callback := syscall.NewCallback(func(hwnd uintptr, lparam uintptr) uintptr {
@@ -77,6 +78,7 @@ func listWindowsJSON() string {
 	return encodeOK(windows)
 }
 
+// showNativeWindowJSON восстанавливает окно и пытается вывести его на передний план.
 func showNativeWindowJSON(input string) string {
 	var req WindowActionRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -86,10 +88,12 @@ func showNativeWindowJSON(input string) string {
 	return encodeOK(map[string]any{"hwnd": req.HWND, "visible": true})
 }
 
+// hideNativeWindowJSON скрывает окно по HWND через ShowWindow.
 func hideNativeWindowJSON(input string) string {
 	return setWindowVisibility(input, swHide, false)
 }
 
+// closeNativeWindowJSON отправляет окну WM_CLOSE, не завершая процесс принудительно.
 func closeNativeWindowJSON(input string) string {
 	var req WindowActionRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -99,6 +103,7 @@ func closeNativeWindowJSON(input string) string {
 	return encodeOK(map[string]any{"hwnd": req.HWND, "closed": true})
 }
 
+// setWindowVisibility применяет общее действие show/hide к HWND, пришедшему из backend.
 func setWindowVisibility(input string, command int, visible bool) string {
 	var req WindowActionRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -108,6 +113,7 @@ func setWindowVisibility(input string, command int, visible bool) string {
 	return encodeOK(map[string]any{"hwnd": req.HWND, "visible": visible})
 }
 
+// windowTitle читает заголовок окна по HWND.
 func windowTitle(hwnd uintptr) string {
 	buffer := make([]uint16, 512)
 	ret, _, _ := procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)))
@@ -117,6 +123,7 @@ func windowTitle(hwnd uintptr) string {
 	return syscall.UTF16ToString(buffer[:ret])
 }
 
+// isAppWindow фильтрует дочерние, невидимые и нулевые окна, которые не нужны пользователю.
 func isAppWindow(hwnd uintptr) bool {
 	visible, _, _ := procIsWindowVisible.Call(hwnd)
 	if visible == 0 {
@@ -136,6 +143,7 @@ func isAppWindow(hwnd uintptr) bool {
 	return bounds.Right > bounds.Left && bounds.Bottom > bounds.Top
 }
 
+// isTechnicalWindowTitle убирает overlay/input/system окна по известным техническим заголовкам.
 func isTechnicalWindowTitle(title string) bool {
 	normalized := strings.ToLower(strings.TrimSpace(title))
 	if normalized == "" {
@@ -171,6 +179,7 @@ func isTechnicalWindowTitle(title string) bool {
 	return false
 }
 
+// forceForegroundWindow пытается поднять окно поверх остальных с учётом ограничений Windows focus policy.
 func forceForegroundWindow(hwnd uintptr) {
 	procShowWindow.Call(hwnd, uintptr(swRestore))
 

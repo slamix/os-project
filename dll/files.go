@@ -13,6 +13,7 @@ import (
 
 const maxPreviewBytes = 256 * 1024
 
+// listFilesJSON читает содержимое каталога и возвращает его в едином JSON-формате DLL API.
 func listFilesJSON(input string) string {
 	var req FileListRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -30,26 +31,27 @@ func listFilesJSON(input string) string {
 	files := make([]FileEntry, 0, len(entries))
 	for _, entry := range entries {
 		info, err := entry.Info()
-		if err != nil {
-			return encodeError(err)
-		}
 		entryType := "file"
 		if entry.IsDir() {
 			entryType = "directory"
 		}
 		fullPath := filepath.Join(req.Path, entry.Name())
-		files = append(files, FileEntry{
+		file := FileEntry{
 			Name:      entry.Name(),
 			Path:      fullPath,
 			Type:      entryType,
-			Size:      info.Size(),
-			Modified:  info.ModTime().Format("2006-01-02 15:04:05"),
 			Extension: filepath.Ext(entry.Name()),
-		})
+		}
+		if err == nil {
+			file.Size = info.Size()
+			file.Modified = info.ModTime().Format("2006-01-02 15:04:05")
+		}
+		files = append(files, file)
 	}
 	return encodeOK(files)
 }
 
+// createDirectoryJSON создаёт каталог по пути, который пришёл из backend.
 func createDirectoryJSON(input string) string {
 	var req FileActionRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -64,6 +66,7 @@ func createDirectoryJSON(input string) string {
 	return encodeOK(map[string]string{"path": req.Path})
 }
 
+// deletePathJSON удаляет файл или каталог; проверка защищённых путей выполняется в backend.
 func deletePathJSON(input string) string {
 	var req FileActionRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -78,6 +81,7 @@ func deletePathJSON(input string) string {
 	return encodeOK(map[string]string{"path": req.Path})
 }
 
+// readFileContentJSON возвращает безопасный предпросмотр файла для UI, ограничивая размер текста.
 func readFileContentJSON(input string) string {
 	var req FileActionRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -131,6 +135,7 @@ func readFileContentJSON(input string) string {
 	})
 }
 
+// readDocxText извлекает текст из DOCX, чтобы пользователь видел содержимое, а не ZIP-байты.
 func readDocxText(path string) (string, error) {
 	reader, err := zip.OpenReader(path)
 	if err != nil {
@@ -152,6 +157,7 @@ func readDocxText(path string) (string, error) {
 	return "", errors.New("document.xml not found in docx")
 }
 
+// extractDocxText читает word/document.xml и собирает текстовые узлы в читаемый предпросмотр.
 func extractDocxText(reader io.Reader) (string, error) {
 	decoder := xml.NewDecoder(reader)
 	var builder strings.Builder

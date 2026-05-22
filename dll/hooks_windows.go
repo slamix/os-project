@@ -56,6 +56,7 @@ type hookMessage struct {
 	}
 }
 
+// startKeyboardHookJSON запускает low-level keyboard hook в отдельном потоке Windows.
 func startKeyboardHookJSON() string {
 	keyboardHookEventsLock.Lock()
 	if keyboardHookRunning {
@@ -74,6 +75,7 @@ func startKeyboardHookJSON() string {
 	return encodeOK(map[string]bool{"running": true})
 }
 
+// stopKeyboardHookJSON снимает установленный hook и останавливает message loop.
 func stopKeyboardHookJSON() string {
 	keyboardHookEventsLock.Lock()
 	handle := keyboardHookHandle
@@ -98,6 +100,7 @@ func stopKeyboardHookJSON() string {
 	return encodeOK(map[string]bool{"running": false})
 }
 
+// listHookEventsJSON отдаёт последние события клавиатуры, накопленные DLL.
 func listHookEventsJSON() string {
 	keyboardHookEventsLock.Lock()
 	if len(keyboardHookEvents) == 0 {
@@ -110,6 +113,7 @@ func listHookEventsJSON() string {
 	return encodeOK(events)
 }
 
+// keyboardHookLoop держит Windows message loop, без которого WH_KEYBOARD_LL не получает события.
 func keyboardHookLoop(ready chan<- error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -142,6 +146,7 @@ func keyboardHookLoop(ready chan<- error) {
 	}
 }
 
+// keyboardHookProc вызывается Windows при keydown/keyup и складывает событие в память DLL.
 func keyboardHookProc(nCode int, wParam uintptr, lParam uintptr) uintptr {
 	if nCode >= 0 {
 		eventType := ""
@@ -160,6 +165,7 @@ func keyboardHookProc(nCode int, wParam uintptr, lParam uintptr) uintptr {
 	return ret
 }
 
+// addHookEvent добавляет событие в ограниченный буфер, чтобы UI не разрастался бесконечно.
 func addHookEvent(eventType string, key string) {
 	keyboardHookEventsLock.Lock()
 	defer keyboardHookEventsLock.Unlock()
@@ -175,6 +181,7 @@ func addHookEvent(eventType string, key string) {
 	}
 }
 
+// keyName переводит virtual-key код Windows в понятное имя клавиши.
 func keyName(vk uint32) string {
 	if name, ok := virtualKeyNames[vk]; ok {
 		return name

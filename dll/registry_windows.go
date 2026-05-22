@@ -12,6 +12,7 @@ import (
 
 const appSettingsPath = `Software\WindowsRemoteSystemExplorer`
 
+// getAppSettingsJSON читает настройки приложения из HKCU и подставляет значения по умолчанию.
 func getAppSettingsJSON() string {
 	settings := defaultSettings()
 	key, err := registry.OpenKey(registry.CURRENT_USER, appSettingsPath, registry.QUERY_VALUE)
@@ -41,6 +42,7 @@ func getAppSettingsJSON() string {
 	return encodeOK(settings)
 }
 
+// saveAppSettingsJSON сохраняет пользовательские настройки приложения в реестр Windows.
 func saveAppSettingsJSON(input string) string {
 	var settings AppSettings
 	if err := json.Unmarshal([]byte(input), &settings); err != nil {
@@ -78,6 +80,7 @@ func saveAppSettingsJSON(input string) string {
 	return encodeOK(settings)
 }
 
+// listRegistryKeyJSON возвращает подключи и значения выбранного ключа реестра.
 func listRegistryKeyJSON(input string) string {
 	var req RegistryListRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
@@ -115,6 +118,7 @@ func listRegistryKeyJSON(input string) string {
 	return encodeOK(RegistryKeyInfo{Root: req.Root, Path: req.Path, SubKeys: subKeys, Values: values})
 }
 
+// registryRoot переводит короткое имя ветки в WinAPI handle корня реестра.
 func registryRoot(root string) (registry.Key, error) {
 	switch root {
 	case "HKCU", "HKEY_CURRENT_USER":
@@ -132,6 +136,7 @@ func registryRoot(root string) (registry.Key, error) {
 	}
 }
 
+// readRegistryValue приводит поддерживаемые типы значений реестра к строке для UI.
 func readRegistryValue(key registry.Key, name string) (string, string, error) {
 	if value, _, err := key.GetStringValue(name); err == nil {
 		return value, "REG_SZ", nil

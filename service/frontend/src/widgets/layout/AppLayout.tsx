@@ -22,6 +22,7 @@ export function AppLayout() {
   const dispatch = useDispatch<AppDispatch>();
   const { locale, setLocale, t } = useI18n();
 
+  // При старте берём настройки из реестра и синхронизируем URL, тему и язык.
   useEffect(() => {
     api.getSettings().then((nextSettings) => {
       dispatch(setSettings(nextSettings));
@@ -35,6 +36,7 @@ export function AppLayout() {
     }).catch(() => undefined);
   }, [dispatch, setLocale]);
 
+  // Back/Forward в браузере должны переключать вкладки так же, как боковое меню.
   useEffect(() => {
     const onPopState = () => {
       dispatch(setCurrentPage(toPage(window.location.pathname) ?? 'files'));
@@ -43,6 +45,7 @@ export function AppLayout() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [dispatch]);
 
+  // Тема хранится в настройках приложения и применяется через data-theme на html.
   useEffect(() => {
     const root = document.documentElement;
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -50,6 +53,7 @@ export function AppLayout() {
     root.dataset.theme = dark ? 'dark' : 'light';
   }, [settings?.theme]);
 
+  // navigate обновляет URL и сохраняет последнюю открытую страницу в реестр.
   const navigate = (nextPage: RootState['app']['currentPage']) => {
     dispatch(setCurrentPage(nextPage));
     window.history.pushState({}, '', `/${nextPage}`);
@@ -58,6 +62,7 @@ export function AppLayout() {
     }
   };
 
+  // Смена языка сразу применяется в UI и сохраняется рядом с остальными настройками.
   const changeLocale = (nextLocale: 'ru' | 'en') => {
     setLocale(nextLocale);
     if (settings) {
@@ -120,6 +125,7 @@ export function AppLayout() {
   );
 }
 
+// toPage сопоставляет route из адресной строки с внутренним идентификатором вкладки.
 function toPage(value: string): RootState['app']['currentPage'] | null {
   const page = value.replace(/^\//, '');
   const allowed = ['files', 'disks', 'processes', 'registry', 'windows', 'network', 'shell', 'hooks', 'settings'] as const;

@@ -10,6 +10,7 @@ import type { LaunchableApp, NativeWindow } from '../../entities/window/model';
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
 const API_KEY = import.meta.env.VITE_API_KEY ?? 'dev-api-key';
 
+// request добавляет API-key ко всем JSON-запросам и приводит ошибки backend к Error.
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -28,6 +29,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+// requestBlob нужен для предпросмотра файлов, которые браузер умеет открыть сам.
 async function requestBlob(path: string): Promise<Blob> {
   const response = await fetch(`${API_URL}${path}`, {
     headers: {

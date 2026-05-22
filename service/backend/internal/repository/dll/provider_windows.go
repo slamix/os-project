@@ -18,6 +18,12 @@ type response[T any] struct {
 	Error string `json:"error"`
 }
 
+type rawResponse struct {
+	OK    bool            `json:"ok"`
+	Data  json.RawMessage `json:"data"`
+	Error string          `json:"error"`
+}
+
 type Provider struct {
 	dll *syscall.LazyDLL
 }
@@ -123,6 +129,7 @@ func (p *Provider) ListHookEvents(context.Context) ([]entity.HookEvent, error) {
 	return callNoInput[[]entity.HookEvent](p, "ListHookEvents")
 }
 
+// callNoInput вызывает экспорт DLL без аргументов и декодирует стандартный JSON-ответ.
 func callNoInput[T any](p *Provider, name string) (T, error) {
 	var zero T
 	proc := p.dll.NewProc(name)
@@ -134,6 +141,7 @@ func callNoInput[T any](p *Provider, name string) (T, error) {
 	return decodeResponse[T](result)
 }
 
+// callWithInput сериализует входные данные, передаёт их в DLL и возвращает typed-результат.
 func callWithInput[T any](p *Provider, name string, input any) (T, error) {
 	var zero T
 	payload, err := json.Marshal(input)
@@ -153,26 +161,36 @@ func callWithInput[T any](p *Provider, name string, input any) (T, error) {
 	return decodeResponse[T](result)
 }
 
+// decodeResponse разворачивает единый envelope {ok,data,error}, который возвращают все DLL-функции.
 func decodeResponse[T any](ptr uintptr) (T, error) {
 	var zero T
 	raw := cStringToGoString(ptr)
-	var decoded response[T]
-	if err := json.Unmarshal([]byte(raw), &decoded); err != nil {
+	var envelope rawResponse
+	if err := json.Unmarshal([]byte(raw), &envelope); err != nil {
 		return zero, err
 	}
-	if !decoded.OK {
-		if decoded.Error == "" {
-			decoded.Error = "dll call failed"
+	if !envelope.OK {
+		if envelope.Error == "" {
+			envelope.Error = "dll call failed"
 		}
-		return zero, errors.New(decoded.Error)
+		return zero, errors.New(envelope.Error)
 	}
-	return decoded.Data, nil
+	if len(envelope.Data) == 0 || string(envelope.Data) == "null" {
+		return zero, nil
+	}
+	var data T
+	if err := json.Unmarshal(envelope.Data, &data); err != nil {
+		return zero, err
+	}
+	return data, nil
 }
 
+// freeCString освобождает строку, выделенную на стороне DLL через C.CString.
 func freeCString(p *Provider, ptr uintptr) {
 	p.dll.NewProc("FreeCString").Call(ptr)
 }
 
+// cStringToGoString читает null-terminated строку из памяти DLL без syscall.BytePtrToString.
 func cStringToGoString(ptr uintptr) string {
 	if ptr == 0 {
 		return ""

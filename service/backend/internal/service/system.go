@@ -42,6 +42,7 @@ type SystemProvider interface {
 	ListHookEvents(ctx context.Context) ([]entity.HookEvent, error)
 }
 
+// SystemService валидирует входные данные и держит бизнес-правила поверх конкретного provider.
 type SystemService struct {
 	provider SystemProvider
 }
@@ -117,6 +118,7 @@ func (s *SystemService) GetAppSettings(ctx context.Context) (entity.AppSettings,
 	return s.provider.GetAppSettings(ctx)
 }
 
+// SaveAppSettings проверяет настройки перед записью в реестр через provider.
 func (s *SystemService) SaveAppSettings(ctx context.Context, settings entity.AppSettings) (entity.AppSettings, error) {
 	if settings.Theme != "light" && settings.Theme != "dark" && settings.Theme != "system" {
 		return entity.AppSettings{}, errors.New("theme must be light, dark, or system")
@@ -178,6 +180,7 @@ func (s *SystemService) ListNetworkAdapters(ctx context.Context) ([]entity.Netwo
 	return s.provider.ListNetworkAdapters(ctx)
 }
 
+// PingHost запускает системный ping и возвращает сырой вывод как диагностический результат.
 func (s *SystemService) PingHost(ctx context.Context, host string) (entity.PingResult, error) {
 	host = strings.TrimSpace(host)
 	if host == "" {
@@ -200,6 +203,7 @@ func (s *SystemService) PingHost(ctx context.Context, host string) (entity.PingR
 	}, nil
 }
 
+// LookupDNS выполняет DNS lookup штатным resolver Go.
 func (s *SystemService) LookupDNS(ctx context.Context, host string) (entity.DNSLookupResult, error) {
 	host = strings.TrimSpace(host)
 	if host == "" {
@@ -212,6 +216,7 @@ func (s *SystemService) LookupDNS(ctx context.Context, host string) (entity.DNSL
 	return entity.DNSLookupResult{Host: host, Addresses: addresses}, nil
 }
 
+// CheckTCP проверяет доступность TCP-порта без отправки прикладных данных.
 func (s *SystemService) CheckTCP(ctx context.Context, host string, port uint16) (entity.TCPCheckResult, error) {
 	host = strings.TrimSpace(host)
 	if host == "" {
@@ -238,6 +243,7 @@ func (s *SystemService) CheckTCP(ctx context.Context, host string, port uint16) 
 	return result, nil
 }
 
+// decodeCommandOutput исправляет кодировку консольных утилит Windows перед отправкой в браузер.
 func decodeCommandOutput(output []byte) string {
 	if runtime.GOOS != "windows" {
 		return string(output)
@@ -268,6 +274,7 @@ func (s *SystemService) ListHookEvents(ctx context.Context) ([]entity.HookEvent,
 	return s.provider.ListHookEvents(ctx)
 }
 
+// isUserDeletablePath разрешает удаление только пользовательских путей и защищает системные каталоги.
 func isUserDeletablePath(path string) bool {
 	cleaned := strings.ToLower(filepath.Clean(path))
 	if cleaned == "." || cleaned == string(filepath.Separator) || strings.HasSuffix(cleaned, `:\`) {
