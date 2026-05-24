@@ -8,7 +8,7 @@ import { Panel } from '../../shared/ui/Panel';
 const gib = (value: number) => `${(value / 1024 / 1024 / 1024).toFixed(1)} GiB`;
 
 export function DisksPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const [disks, setDisks] = useState<DiskInfo[]>([]);
   const [error, setError] = useState('');
 
@@ -17,7 +17,7 @@ export function DisksPage() {
     try {
       setDisks(await api.getDisks());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('disks.loadError'));
+      setError(formatError(err, 'disks.loadError'));
     }
   };
 

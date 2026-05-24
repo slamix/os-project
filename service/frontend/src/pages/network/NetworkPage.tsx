@@ -8,7 +8,7 @@ import { Panel } from '../../shared/ui/Panel';
 type Tool = 'ping' | 'dns' | 'tcp';
 
 export function NetworkPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const [adapters, setAdapters] = useState<NetworkAdapterInfo[]>([]);
   const [error, setError] = useState('');
   const [tool, setTool] = useState<Tool>('ping');
@@ -17,6 +17,7 @@ export function NetworkPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PingResult | DNSLookupResult | TCPCheckResult | null>(null);
 
+  // Адаптеры разделены на реальные сетевые интерфейсы и локальный loopback.
   const activeAdapters = useMemo(() => adapters.filter((adapter) => !isLoopback(adapter)), [adapters]);
   const loopbackAdapters = useMemo(() => adapters.filter(isLoopback), [adapters]);
   const runningAdapters = useMemo(() => adapters.filter((adapter) => adapter.flags.includes('running')), [adapters]);
@@ -35,10 +36,11 @@ export function NetworkPage() {
     try {
       setAdapters(await api.getNetworkAdapters());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('network.loadError'));
+      setError(formatError(err, 'network.loadError'));
     }
   };
 
+  // runDiagnostic запускает выбранный инструмент диагностики через backend API.
   const runDiagnostic = async () => {
     setError('');
     setResult(null);
@@ -52,7 +54,7 @@ export function NetworkPage() {
         setResult(await api.checkTCP(host, Number(port)));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('network.diagnosticError'));
+      setError(formatError(err, 'network.diagnosticError'));
     } finally {
       setBusy(false);
     }
@@ -154,6 +156,7 @@ function EmptyState({ text }: { text: string }) {
   return <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-600">{text}</p>;
 }
 
+// AdapterCard показывает один сетевой интерфейс, сохраняя длинные IPv6/MAC в пределах карточки.
 function AdapterCard({ adapter, muted = false }: { adapter: NetworkAdapterInfo; muted?: boolean }) {
   const { t } = useI18n();
   const ipv4 = adapter.addresses.filter((address) => address.includes('.') && !address.includes(':'));
@@ -194,7 +197,10 @@ function AddressGroup({ label, values }: { label: string; values: string[] }) {
   );
 }
 
+// DiagnosticResult держит вывод ping/DNS/TCP внутри фиксированной области со своим скроллом.
 function DiagnosticResult({ result }: { result: PingResult | DNSLookupResult | TCPCheckResult | null }) {
+  const { formatError } = useI18n();
+
   if (!result) {
     return <div className="mt-4 rounded-md bg-slate-50 p-4 text-sm text-slate-500">Run a diagnostic to see the result here.</div>;
   }
@@ -227,7 +233,7 @@ function DiagnosticResult({ result }: { result: PingResult | DNSLookupResult | T
   return (
     <div className="mt-4 max-h-[260px] overflow-auto rounded-md border border-slate-200">
       <ResultHeader ok={result.open} text={`${result.host}:${result.port} - ${result.open ? 'open' : 'closed'} - ${result.duration}`} />
-      {result.error && <p className="break-words p-3 text-xs text-red-700">{result.error}</p>}
+      {result.error && <p className="break-words p-3 text-xs text-red-700">{formatError(new Error(result.error), 'network.diagnosticError')}</p>}
     </div>
   );
 }

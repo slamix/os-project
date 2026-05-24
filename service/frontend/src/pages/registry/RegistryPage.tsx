@@ -6,22 +6,24 @@ import { useI18n } from '../../shared/i18n/i18n';
 import { Panel } from '../../shared/ui/Panel';
 
 export function RegistryPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const [root, setRoot] = useState('HKCU');
   const [path, setPath] = useState('Software');
   const [data, setData] = useState<RegistryKeyInfo | null>(null);
   const [error, setError] = useState('');
 
+  // load читает выбранный ключ реестра и обновляет обе панели: подключи и значения.
   const load = async (nextRoot = root, nextPath = path) => {
     setError('');
     try {
       setData(await api.getRegistryKey(nextRoot, nextPath));
     } catch (err) {
       setData(null);
-      setError(err instanceof Error ? err.message : t('registry.loadError'));
+      setError(formatError(err, 'registry.loadError'));
     }
   };
 
+  // openSubKey добавляет выбранный подключ к текущему пути.
   const openSubKey = (key: string) => {
     setPath(path ? `${path}\\${key}` : key);
   };
@@ -107,6 +109,7 @@ export function RegistryPage() {
   );
 }
 
+// registryPathParts строит хлебные крошки для навигации по пути реестра.
 function registryPathParts(path: string) {
   const parts = path.split('\\').filter(Boolean);
   let current = '';

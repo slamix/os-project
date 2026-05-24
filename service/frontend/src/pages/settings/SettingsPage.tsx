@@ -19,19 +19,21 @@ const fallback: AppSettings = {
 };
 
 export function SettingsPage() {
-  const { setLocale, t } = useI18n();
+  const { setLocale, t, formatError } = useI18n();
   const dispatch = useDispatch<AppDispatch>();
   const globalSettings = useSelector((state: RootState) => state.app.settings);
   const [settings, setSettings] = useState<AppSettings>(globalSettings ?? fallback);
   const [message, setMessage] = useState('');
 
+  // Настройки читаются из реестра через backend и кладутся в общий store приложения.
   useEffect(() => {
     api.getSettings().then((nextSettings) => {
       setSettings(nextSettings);
       dispatch(setGlobalSettings(nextSettings));
-    }).catch((err) => setMessage(err.message));
+    }).catch((err) => setMessage(formatError(err, 'settings.loadError')));
   }, [dispatch]);
 
+  // save сохраняет настройки в реестр и сразу применяет язык/тему на frontend.
   const save = async () => {
     setMessage('');
     try {
@@ -41,7 +43,7 @@ export function SettingsPage() {
       dispatch(setGlobalSettings(saved));
       setMessage(t('settings.saved'));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : t('settings.saveError'));
+      setMessage(formatError(err, 'settings.saveError'));
     }
   };
 
@@ -107,6 +109,7 @@ export function SettingsPage() {
   );
 }
 
+// SettingField задаёт единый вид для поля настройки: название, подсказка и контрол.
 function SettingField({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
     <label className="grid gap-2 rounded-md border border-slate-200 bg-white p-4 text-sm font-medium text-slate-700">

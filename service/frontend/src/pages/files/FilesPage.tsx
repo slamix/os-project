@@ -51,7 +51,7 @@ const protectedPathParts = [
 ];
 
 export function FilesPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const settings = useSelector((state: RootState) => state.app.settings);
   const defaultPath = settings?.defaultFilePath || 'C:\\';
   const [path, setPath] = useState(defaultPath);
@@ -66,6 +66,7 @@ export function FilesPage() {
   const directories = useMemo(() => files.filter((item) => item.type === 'directory'), [files]);
   const regularFiles = useMemo(() => files.filter((item) => item.type !== 'directory'), [files]);
 
+  // load держит input пути и реально загруженный путь синхронизированными.
   const load = async (targetPath = path) => {
     setMessage('');
     try {
@@ -76,7 +77,7 @@ export function FilesPage() {
       setSuggestions([]);
     } catch (err) {
       setFiles([]);
-      setMessage(err instanceof Error ? err.message : t('files.loadError'));
+      setMessage(formatError(err, 'files.loadError'));
     }
   };
 
@@ -84,24 +85,36 @@ export function FilesPage() {
     if (!newDirectory.trim()) {
       return;
     }
-    await api.createDirectory(newDirectory);
-    setNewDirectory('');
-    await load(loadedPath);
+    setMessage('');
+    try {
+      await api.createDirectory(newDirectory);
+      setNewDirectory('');
+      await load(loadedPath);
+    } catch (err) {
+      setMessage(formatError(err, 'files.createError'));
+    }
   };
 
+  // confirmDelete вызывается только после модального подтверждения удаления.
   const confirmDelete = async () => {
     if (!deleteTarget) {
       return;
     }
-    await api.deletePath(deleteTarget.path);
-    setDeleteTarget(null);
-    setFiles((current) => current.filter((item) => item.path !== deleteTarget.path));
-    if (preview?.path === deleteTarget.path) {
-      setPreview(null);
+    setMessage('');
+    try {
+      await api.deletePath(deleteTarget.path);
+      setDeleteTarget(null);
+      setFiles((current) => current.filter((item) => item.path !== deleteTarget.path));
+      if (preview?.path === deleteTarget.path) {
+        setPreview(null);
+      }
+      window.setTimeout(() => void load(loadedPath), 300);
+    } catch (err) {
+      setMessage(formatError(err, 'files.deleteError'));
     }
-    window.setTimeout(() => void load(loadedPath), 300);
   };
 
+  // openFile выбирает режим предпросмотра: текст в модалке, браузерные форматы в новой вкладке.
   const openFile = async (target: FileEntry) => {
     setMessage('');
     try {
@@ -116,7 +129,7 @@ export function FilesPage() {
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
       setPreview(null);
-      setMessage(err instanceof Error ? err.message : t('files.previewError'));
+      setMessage(formatError(err, 'files.previewError'));
     }
   };
 
@@ -135,6 +148,7 @@ export function FilesPage() {
     }
   };
 
+  // Подсказки строятся по содержимому родительской папки с небольшим debounce.
   useEffect(() => {
     void load(defaultPath);
   }, [defaultPath]);
@@ -288,6 +302,7 @@ export function FilesPage() {
   );
 }
 
+// parentPath возвращает путь на уровень выше с учётом корня диска Windows.
 function parentPath(value: string) {
   const normalized = value.replace(/\//g, '\\').replace(/\\+$/, '');
   if (/^[A-Za-z]:$/.test(normalized)) {
@@ -309,6 +324,7 @@ function leafName(value: string) {
   return index >= 0 ? normalized.slice(index + 1) : normalized;
 }
 
+// pathParts строит хлебные крошки для текущего пути.
 function pathParts(value: string) {
   const normalized = value.replace(/\//g, '\\').replace(/\\+$/, '');
   const drive = normalized.match(/^[A-Za-z]:/)?.[0];
@@ -339,6 +355,7 @@ function canPreviewAsText(file: FileEntry) {
   return textPreviewExtensions.has(file.extension.toLowerCase());
 }
 
+// isDeletablePath дублирует frontend-защиту; окончательное решение всё равно принимает backend.
 function isDeletablePath(path: string) {
   const normalized = path.replace(/\//g, '\\').toLowerCase();
   if (/^[a-z]:\\?$/.test(normalized)) {

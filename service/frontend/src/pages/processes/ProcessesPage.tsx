@@ -19,19 +19,20 @@ const protectedProcessNames = new Set([
 ]);
 
 export function ProcessesPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const [processes, setProcesses] = useState<ProcessInfo[]>([]);
   const [threads, setThreads] = useState<ThreadInfo[]>([]);
   const [selectedProcess, setSelectedProcess] = useState<ProcessInfo | null>(null);
   const [command, setCommand] = useState('');
   const [error, setError] = useState('');
 
+  // load перечитывает список процессов из backend.
   const load = async () => {
     setError('');
     try {
       setProcesses(await api.getProcesses());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('processes.loadError'));
+      setError(formatError(err, 'processes.loadError'));
     }
   };
 
@@ -42,10 +43,11 @@ export function ProcessesPage() {
       setCommand('');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('processes.startError'));
+      setError(formatError(err, 'processes.startError'));
     }
   };
 
+  // kill завершает только пользовательские процессы; системные процессы блокируются на UI и backend.
   const kill = async (process: ProcessInfo) => {
     if (isProtectedProcess(process)) {
       setError(t('processes.protectedProcess'));
@@ -64,16 +66,17 @@ export function ProcessesPage() {
       }
       window.setTimeout(() => void load(), 500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('processes.killError'));
+      setError(formatError(err, 'processes.killError'));
     }
   };
 
+  // showThreads загружает потоки выбранного процесса в правую панель.
   const showThreads = async (process: ProcessInfo) => {
     setError('');
     setSelectedProcess(process);
     if (isProtectedProcess(process)) {
       setThreads([]);
-      setError('This is a protected system process. Windows does not expose a safe thread list for it here.');
+      setError(t('processes.protectedThreads'));
       return;
     }
     try {
@@ -81,7 +84,7 @@ export function ProcessesPage() {
       setThreads(Array.isArray(result) ? result : []);
     } catch (err) {
       setThreads([]);
-      setError(err instanceof Error ? err.message : t('processes.threadsError'));
+      setError(formatError(err, 'processes.threadsError'));
     }
   };
 
@@ -158,6 +161,7 @@ export function ProcessesPage() {
   );
 }
 
+// isProtectedProcess отмечает процессы Windows, которые нельзя безопасно завершать или инспектировать.
 function isProtectedProcess(process: ProcessInfo) {
   return process.pid < 1000 || protectedProcessNames.has(process.name.toLowerCase());
 }

@@ -6,7 +6,7 @@ import { useI18n } from '../../shared/i18n/i18n';
 import { Panel } from '../../shared/ui/Panel';
 
 export function HooksPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const [events, setEvents] = useState<HookEvent[]>([]);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState('');
@@ -16,6 +16,7 @@ export function HooksPage() {
   const statusEvents = useMemo(() => events.filter((event) => event.type === 'status'), [events]);
   const latestKey = keyEvents[keyEvents.length - 1];
 
+  // load подтягивает события hook-а и вычисляет текущий статус по последнему status-событию.
   const load = async () => {
     try {
       const nextEvents = await api.getHookEvents();
@@ -23,10 +24,11 @@ export function HooksPage() {
       const lastStatus = [...nextEvents].reverse().find((event) => event.type === 'status');
       setRunning(lastStatus?.key === 'hook-started');
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('hooks.loadError'));
+      setError(formatError(err, 'hooks.loadError'));
     }
   };
 
+  // start включает native hook и сразу обновляет журнал событий.
   const start = async () => {
     setError('');
     try {
@@ -35,10 +37,11 @@ export function HooksPage() {
       setMessage(t('hooks.started'));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('hooks.startError'));
+      setError(formatError(err, 'hooks.startError'));
     }
   };
 
+  // stop выключает native hook, оставляя накопленные события доступными для просмотра.
   const stop = async () => {
     setError('');
     try {
@@ -47,7 +50,7 @@ export function HooksPage() {
       setMessage(t('hooks.stopped'));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('hooks.stopError'));
+      setError(formatError(err, 'hooks.stopError'));
     }
   };
 
@@ -140,6 +143,7 @@ function SummaryCard({ label, value, tone }: { label: string; value: string; ton
   );
 }
 
+// EventTypeBadge визуально разделяет keydown, keyup и служебные события.
 function EventTypeBadge({ type }: { type: string }) {
   const isDown = type === 'keydown';
   const isUp = type === 'keyup';

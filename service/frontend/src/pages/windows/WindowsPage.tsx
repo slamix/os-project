@@ -6,11 +6,12 @@ import { useI18n } from '../../shared/i18n/i18n';
 import { Panel } from '../../shared/ui/Panel';
 
 export function WindowsPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const [windows, setWindows] = useState<NativeWindow[]>([]);
   const [apps, setApps] = useState<LaunchableApp[]>([]);
   const [error, setError] = useState('');
 
+  // load одновременно обновляет список текущих окон и список приложений, которые можно запустить.
   const load = async () => {
     setError('');
     try {
@@ -18,7 +19,7 @@ export function WindowsPage() {
       setWindows(nextWindows);
       setApps(nextApps);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('windows.loadError'));
+      setError(formatError(err, 'windows.loadError'));
     }
   };
 
@@ -27,30 +28,47 @@ export function WindowsPage() {
     [apps, windows]
   );
 
+  // setVisible показывает или скрывает окно через native HWND.
   const setVisible = async (hwnd: number, visible: boolean) => {
     if (!window.confirm(visible ? t('windows.confirmShow') : t('windows.confirmHide'))) {
       return;
     }
-    if (visible) {
-      await api.showWindow(hwnd);
-    } else {
-      await api.hideWindow(hwnd);
+    setError('');
+    try {
+      if (visible) {
+        await api.showWindow(hwnd);
+      } else {
+        await api.hideWindow(hwnd);
+      }
+      await load();
+    } catch (err) {
+      setError(formatError(err, 'windows.loadError'));
     }
-    await load();
   };
 
+  // closeWindow отправляет WM_CLOSE и оптимистично убирает строку из таблицы.
   const closeWindow = async (hwnd: number) => {
     if (!window.confirm(t('windows.confirmClose'))) {
       return;
     }
-    await api.closeWindow(hwnd);
-    setWindows((current) => current.filter((item) => item.hwnd !== hwnd));
-    window.setTimeout(() => void load(), 500);
+    setError('');
+    try {
+      await api.closeWindow(hwnd);
+      setWindows((current) => current.filter((item) => item.hwnd !== hwnd));
+      window.setTimeout(() => void load(), 500);
+    } catch (err) {
+      setError(formatError(err, 'windows.loadError'));
+    }
   };
 
   const launch = async (command: string) => {
-    await api.shellExecute(command);
-    window.setTimeout(() => void load(), 800);
+    setError('');
+    try {
+      await api.shellExecute(command);
+      window.setTimeout(() => void load(), 800);
+    } catch (err) {
+      setError(formatError(err, 'windows.loadError'));
+    }
   };
 
   useEffect(() => {
@@ -109,6 +127,7 @@ export function WindowsPage() {
   );
 }
 
+// matchesApp связывает запущенное окно с карточкой приложения по настроенным фрагментам заголовка.
 function matchesApp(windowInfo: NativeWindow, app: LaunchableApp) {
   const title = windowInfo.title.toLowerCase();
   return app.matchNames.some((name) => title.includes(name.toLowerCase()));

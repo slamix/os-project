@@ -7,7 +7,7 @@ import { useI18n } from '../../shared/i18n/i18n';
 import { Panel } from '../../shared/ui/Panel';
 
 export function ShellPage() {
-  const { t } = useI18n();
+  const { t, formatError } = useI18n();
   const settings = useSelector((state: RootState) => state.app.settings);
   const [target, setTarget] = useState('notepad.exe');
   const [message, setMessage] = useState('');
@@ -21,7 +21,7 @@ export function ShellPage() {
       await api.shellExecute(target);
       setMessage(t('shell.executed'));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : t('shell.error'));
+      setMessage(formatError(err, 'shell.error'));
     }
   };
 
